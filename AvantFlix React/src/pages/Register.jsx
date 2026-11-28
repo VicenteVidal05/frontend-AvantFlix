@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import Text from '../components/atoms/Text'
 import Input from '../components/atoms/Input'
 import Button from '../components/atoms/Button'
+import api from '../services/api'
 
 const initialForm = {
   name: '',
@@ -23,10 +24,8 @@ function Register() {
     })
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
-
-    // Validación básica estilo estudiante
     const newErrors = {}
     if (!formData.name.trim()) {
       newErrors.name = 'El nombre es obligatorio'
@@ -37,12 +36,13 @@ function Register() {
     if (!formData.password || formData.password.length < 6) {
       newErrors.password = 'La contraseña debe tener al menos 6 caracteres'
     }
-
+    
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors)
       return
     }
-
+    
+    const response = await api.post("/users/register", {nombre: initialForm.name, email: initialForm.email, password: initialForm.password})
     setRegistered(true)
     setTimeout(function () {
       navigate('/login')

@@ -30,16 +30,16 @@ function ProductCard({ product, onAddToCart }) {
   return (
     <div className="card avantflix-card h-100">
       <CardBody
-        imageSrc={product.image}
-        imageAlt={product.name}
-        title={product.name}
+        imageSrc={product.imagenUrl}
+        imageAlt={product.nombre}
+        title={product.nombre}
       >
         <div className="mt-2 mb-3">
-          <PriceTag price={product.price} discount={product.discount} />
+          <PriceTag price={product.precio} discount={product.descuento} />
         </div>
         <div className="d-flex justify-content-between align-items-center mb-3">
           {renderStockBadge()}
-          <Badge variant="info">{product.category}</Badge>
+          <Badge variant="info">{product.categoria}</Badge>
         </div>
         <Button
           variant="danger"

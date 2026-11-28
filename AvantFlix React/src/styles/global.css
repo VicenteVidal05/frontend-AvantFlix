@@ -59,7 +59,8 @@ img {
 
 .avantflix-card img {
   width: 100%;
-  height: 320px;
+
+  border-radius: 8px;
   object-fit: cover;
 }
 

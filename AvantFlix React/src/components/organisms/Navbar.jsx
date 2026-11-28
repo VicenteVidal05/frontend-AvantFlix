@@ -72,11 +72,13 @@ function Navbar({ cartCount = 0, user = null, onLogout }) {
 
             {user ? (
               <>
-                <li className="nav-item">
-                  <Link to="/admin" className="nav-link text-muted" onClick={closeMenu}>
-                    Panel Admin
-                  </Link>
-                </li>
+                {(user.role || user.rol)?.toUpperCase().includes('ADMIN') && (
+                  <li className="nav-item">
+                    <Link to="/admin" className="nav-link text-muted" onClick={closeMenu}>
+                      Panel Admin
+                    </Link>
+                  </li>
+                )}
                 <li className="nav-item">
                   <button
                     onClick={handleLogout}

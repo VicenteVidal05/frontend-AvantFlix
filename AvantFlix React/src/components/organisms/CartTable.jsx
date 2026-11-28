@@ -1,28 +1,34 @@
-import { useNavigate } from 'react-router-dom'
-import CartTableRow from '../molecules/CartTableRow'
-import Button from '../atoms/Button'
-import Text from '../atoms/Text'
+import { useNavigate } from "react-router-dom";
+import CartTableRow from "../molecules/CartTableRow";
+import Button from "../atoms/Button";
+import Text from "../atoms/Text";
 
 function CartTable({ items = [], onRemove, onQuantityChange, onClearCart }) {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
-  let total = 0
-  for (let i = 0; i < items.length; i++) {
-    total += items[i].price * items[i].quantity
-  }
+  const total = items.reduce((acc, item) => {
+    const basePrice = Number(item.precio ?? item.price ?? 0);
+    const discount = Number(item.descuento ?? item.discount ?? 0);
+    const finalPrice =
+      discount > 0 ? Math.round(basePrice * (1 - discount / 100)) : basePrice;
+    const qty = Number(item.quantity ?? item.cantidad ?? 1);
+    return acc + finalPrice * qty;
+  }, 0);
 
   function handleCheckout() {
-    navigate('/checkout')
+    navigate("/checkout");
   }
 
   function handleCatalog() {
-    navigate('/categories')
+    navigate("/categories");
   }
 
   if (items.length === 0) {
     return (
       <div className="text-center py-5">
-        <Text variant="h4" className="text-muted mb-2">Tu carrito está vacío</Text>
+        <Text variant="h4" className="text-muted mb-2">
+          Tu carrito está vacío
+        </Text>
         <Text variant="p" className="text-muted mb-4">
           Explora el catálogo y agrega productos que te interesen.
         </Text>
@@ -30,7 +36,7 @@ function CartTable({ items = [], onRemove, onQuantityChange, onClearCart }) {
           Ir al catálogo
         </Button>
       </div>
-    )
+    );
   }
 
   return (
@@ -48,26 +54,27 @@ function CartTable({ items = [], onRemove, onQuantityChange, onClearCart }) {
             </tr>
           </thead>
           <tbody>
-            {items.map(function (item) {
+            {items.map((item) => {
+              const itemId = item.idProducto ?? item.id;
               return (
                 <CartTableRow
-                  key={item.id}
+                  key={itemId}
                   item={item}
                   onRemove={onRemove}
                   onQuantityChange={onQuantityChange}
                 />
-              )
+              );
             })}
           </tbody>
         </table>
       </div>
       <div className="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-3">
-        <Button variant="outline-danger" onClick={onClearCart}>
+        <Button variant="outline-danger" onClick={() => onClearCart()}>
           Limpiar carrito
         </Button>
         <div className="text-end">
           <Text variant="h5" className="mb-2">
-            Total: ${total.toLocaleString('es-CL')}
+            Total: ${total.toLocaleString("es-CL")}
           </Text>
           <Button variant="danger" onClick={handleCheckout}>
             Proceder al pago →
@@ -75,8 +82,7 @@ function CartTable({ items = [], onRemove, onQuantityChange, onClearCart }) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-export default CartTable
-
+export default CartTable;
