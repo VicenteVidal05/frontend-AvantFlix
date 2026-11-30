@@ -1,5 +1,5 @@
-import CartTable from '../components/organisms/CartTable'
-import Text from '../components/atoms/Text'
+import CartTable from "../components/organisms/CartTable";
+import Text from "../components/atoms/Text";
 
 function Cart({ cartItems = [], onRemove, onQuantityChange, onClearCart }) {
   return (
@@ -14,8 +14,7 @@ function Cart({ cartItems = [], onRemove, onQuantityChange, onClearCart }) {
         onClearCart={onClearCart}
       />
     </div>
-  )
+  );
 }
 
-export default Cart
-
+export default Cart;

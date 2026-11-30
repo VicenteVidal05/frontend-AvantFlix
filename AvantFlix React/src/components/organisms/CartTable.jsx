@@ -7,12 +7,11 @@ function CartTable({ items = [], onRemove, onQuantityChange, onClearCart }) {
   const navigate = useNavigate();
 
   const total = items.reduce((acc, item) => {
-    const basePrice = Number(item.precio ?? item.price ?? 0);
-    const discount = Number(item.descuento ?? item.discount ?? 0);
-    const finalPrice =
-      discount > 0 ? Math.round(basePrice * (1 - discount / 100)) : basePrice;
+    const unitPrice = Number(
+      item.precio ?? item.precioUnitario ?? item.price ?? 0,
+    );
     const qty = Number(item.quantity ?? item.cantidad ?? 1);
-    return acc + finalPrice * qty;
+    return acc + unitPrice * qty;
   }, 0);
 
   function handleCheckout() {

@@ -122,60 +122,48 @@ function AdminAnimeTable({ animes = [], onAdd, onEdit, onDelete }) {
           </tr>
         </thead>
         <tbody>
-          {animes.map((anime) => (
-            <tr key={anime.idAnime}>
-              <td>{anime.idAnime}</td>
-              <td>{anime.titulo}</td>
-              <td>
-                <Badge variant="danger" className="avantflix-badge-season">
-                  {anime.temporada}
-                </Badge>
-              </td>
-              <td>{anime.genero}</td>
-              <td>{anime.episodios}</td>
-              <td style={{ color: "var(--color-accent)" }}>
-                ★ {anime.calificacion}
-              </td>
-              <td>
-                <div className="d-flex gap-2">
-                  <Button
-                    variant="outline-light"
-                    onClick={() => handleOpenEdit(anime)}
-                  >
-                    Editar
-                  </Button>
-                  <Button
-                    variant="danger"
-                    onClick={() => onDelete(anime.idAnime)}
-                  >
-                    Eliminar
-                  </Button>
-                </div>
-              </td>
-            </tr>
-          ))}
+          {animes.map((anime) => {
+            const animeId = anime.idAnime;
+            return (
+              <tr key={animeId}>
+                <td>{animeId}</td>
+                <td>{anime.titulo}</td>
+                <td>
+                  <Badge variant="danger" className="avantflix-badge-season">
+                    {anime.temporada}
+                  </Badge>
+                </td>
+                <td>{anime.genero}</td>
+                <td>{anime.episodios}</td>
+                <td className="avantflix-text-accent">
+                  ★ {anime.calificacion}
+                </td>
+                <td>
+                  <div className="d-flex gap-2">
+                    <Button
+                      variant="outline-light"
+                      onClick={() => handleOpenEdit(anime)}
+                    >
+                      Editar
+                    </Button>
+                    <Button variant="danger" onClick={() => onDelete(animeId)}>
+                      Eliminar
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </Table>
 
       <Modal show={showModal} onHide={handleClose} centered>
-        <Modal.Header
-          closeButton
-          style={{
-            backgroundColor: "var(--color-bg-card)",
-            borderColor: "var(--color-border)",
-            color: "var(--color-text-light)",
-          }}
-        >
+        <Modal.Header closeButton className="avantflix-modal-header">
           <Modal.Title>
             {editingAnime ? "Editar Anime" : "Agregar Anime"}
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body
-          style={{
-            backgroundColor: "var(--color-bg-card)",
-            color: "var(--color-text-light)",
-          }}
-        >
+        <Modal.Body className="avantflix-modal-body">
           <form onSubmit={handleFormSubmit} className="avantflix-form-dark">
             <Input
               name="titulo"

@@ -1,3 +1,15 @@
+:root {
+  --color-primary: #e50914;
+  --color-primary-hover: #b20710;
+  --color-accent: #e50914;
+  --color-bg-dark: #0d0d0d;
+  --color-secondary: #141414;
+  --color-bg-card: #1a1a1a;
+  --color-border: #2a2a2a;
+  --color-text-light: #ffffff;
+  --color-text-muted: #b3b3b3;
+}
+
 *,
 *::before,
 *::after {
@@ -8,8 +20,8 @@
 
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #0d0d0d;
-  color: #ffffff;
+  background-color: var(--color-bg-dark);
+  color: var(--color-text-light);
   min-height: 100vh;
 }
 
@@ -23,30 +35,101 @@ img {
   display: block;
 }
 
+/* === Navbar y Footer === */
 .avantflix-navbar {
-  background-color: #0d0d0d;
-  border-bottom: 1px solid #2a2a2a;
+  background-color: var(--color-bg-dark);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .avantflix-navbar .navbar-brand {
-  color: #e50914;
+  color: var(--color-primary);
   font-weight: 700;
   font-size: 1.5rem;
   letter-spacing: 1px;
 }
 
 .avantflix-navbar .nav-link {
-  color: #b3b3b3;
+  color: var(--color-text-muted);
   transition: color 0.2s ease-in-out;
 }
 
 .avantflix-navbar .nav-link:hover {
-  color: #ffffff;
+  color: var(--color-text-light);
+}
+
+.avantflix-cart-badge {
+  font-size: 0.65rem;
+}
+
+.avantflix-nav-btn-logout,
+.avantflix-nav-btn-logout:hover {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.avantflix-footer {
+  background-color: var(--color-secondary);
+  border-top: 1px solid var(--color-border);
+  margin-top: auto;
+}
+
+/* === Layout General === */
+.avantflix-app-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.avantflix-main-content {
+  flex: 1;
+}
+
+.avantflix-divider {
+  border-color: var(--color-border);
+}
+
+.avantflix-section-title {
+  border-left: 4px solid var(--color-primary);
+  padding-left: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.avantflix-text-accent {
+  color: var(--color-primary);
+}
+
+.avantflix-link-primary {
+  color: var(--color-primary);
+  font-weight: 600;
+  transition: color 0.2s ease-in-out;
+}
+
+.avantflix-link-primary:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+/* === Banner y Tarjetas === */
+.avantflix-banner {
+  background: linear-gradient(135deg, #0d0d0d 0%, #1a0000 50%, #0d0d0d 100%);
+  border-bottom: 3px solid var(--color-primary);
+  padding: 4rem 0;
+}
+
+.avantflix-banner-synopsis {
+  color: var(--color-text-muted);
+}
+
+.avantflix-banner-img {
+  max-height: 420px;
+  border-radius: 8px;
+  margin: 0 auto;
+  box-shadow: 0 16px 48px rgba(229, 9, 20, 0.3);
 }
 
 .avantflix-card {
-  background-color: #1a1a1a;
-  border: 1px solid #2a2a2a;
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
   overflow: hidden;
@@ -59,39 +142,32 @@ img {
 
 .avantflix-card img {
   width: 100%;
-
-  border-radius: 8px;
   object-fit: cover;
 }
 
-.avantflix-banner {
-  background: linear-gradient(135deg, #0d0d0d 0%, #1a0000 50%, #0d0d0d 100%);
-  border-bottom: 3px solid #e50914;
-  padding: 4rem 0;
-}
-
-.avantflix-section-title {
-  border-left: 4px solid #e50914;
-  padding-left: 12px;
-  margin-bottom: 1.5rem;
-}
-
 .avantflix-badge-season {
-  background-color: #e50914;
+  background-color: var(--color-primary);
   font-size: 0.7rem;
   letter-spacing: 0.5px;
 }
 
+/* === Paneles, Tablas y Formularios === */
+.avantflix-panel-dark {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
 .avantflix-table {
-  background-color: #1a1a1a;
-  color: #ffffff;
-  border-color: #2a2a2a;
+  background-color: var(--color-bg-card);
+  color: var(--color-text-light);
+  border-color: var(--color-border);
 }
 
 .avantflix-table th {
-  background-color: #141414;
-  border-color: #2a2a2a;
-  color: #b3b3b3;
+  background-color: var(--color-secondary);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
   font-weight: 600;
   text-transform: uppercase;
   font-size: 0.8rem;
@@ -99,68 +175,74 @@ img {
 }
 
 .avantflix-table td {
-  border-color: #2a2a2a;
+  border-color: var(--color-border);
   vertical-align: middle;
 }
 
 .avantflix-form-dark .form-label {
-  color: #b3b3b3;
+  color: var(--color-text-muted);
   font-size: 0.9rem;
 }
 
 .avantflix-form-dark .form-control,
 .avantflix-form-dark .form-select {
-  background-color: #1a1a1a;
-  border: 1px solid #2a2a2a;
-  color: #ffffff;
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-light);
 }
 
 .avantflix-form-dark .form-control:focus,
 .avantflix-form-dark .form-select:focus {
-  background-color: #1a1a1a;
-  border-color: #e50914;
-  color: #ffffff;
+  background-color: var(--color-bg-card);
+  border-color: var(--color-primary);
+  color: var(--color-text-light);
   box-shadow: 0 0 0 0.2rem rgba(229, 9, 20, 0.25);
 }
 
 .avantflix-form-dark .form-control::placeholder {
-  color: #b3b3b3;
+  color: var(--color-text-muted);
 }
 
 .avantflix-btn-primary {
-  background-color: #e50914;
-  border-color: #e50914;
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
   font-weight: 600;
   transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
 }
 
 .avantflix-btn-primary:hover {
-  background-color: #b20710;
-  border-color: #b20710;
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 
-.admin-sidebar {
-  background-color: #141414;
-  border-right: 1px solid #2a2a2a;
-  min-height: 100vh;
+/* === Modales === */
+.avantflix-modal-header {
+  background-color: var(--color-bg-card);
+  border-color: var(--color-border);
+  color: var(--color-text-light);
 }
 
-.admin-kpi-card {
-  background-color: #1a1a1a;
-  border: 1px solid #2a2a2a;
-  border-radius: 8px;
-  padding: 1.5rem;
+.avantflix-modal-header .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
 }
 
-.admin-kpi-card .kpi-value {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #e50914;
+.avantflix-modal-body {
+  background-color: var(--color-bg-card);
+  color: var(--color-text-light);
 }
 
-.admin-kpi-card .kpi-label {
-  color: #b3b3b3;
-  font-size: 0.85rem;
+/* === Listas, Carrito y Pagos === */
+.avantflix-list-item-dark {
+  background-color: var(--color-bg-card);
+  border-color: var(--color-border);
+  color: var(--color-text-light);
+}
+
+.avantflix-list-item-muted {
+  background-color: var(--color-secondary);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  text-align: center;
 }
 
 .cart-thumbnail {
@@ -170,16 +252,120 @@ img {
   border-radius: 4px;
 }
 
+.avantflix-summary-item {
+  background-color: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text-light);
+}
+
+.avantflix-summary-footer {
+  border-top: 1px solid var(--color-border);
+}
+
 .payment-success-wrapper {
-  background-color: #1a1a1a;
-  border: 1px solid #2a2a2a;
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 2.5rem;
 }
 
 .payment-rejected-wrapper {
   background-color: #1a0000;
-  border: 1px solid #e50914;
+  border: 1px solid var(--color-primary);
   border-radius: 8px;
   padding: 2.5rem;
+}
+
+.avantflix-payment-check {
+  color: var(--color-primary);
+  font-size: 3rem;
+  line-height: 1;
+}
+
+/* === Contenedores de Páginas e Imágenes === */
+.avantflix-auth-container {
+  max-width: 460px;
+}
+
+.avantflix-payment-rejected-container {
+  max-width: 600px;
+}
+
+.avantflix-payment-container {
+  max-width: 700px;
+}
+
+.avantflix-contact-container {
+  max-width: 800px;
+}
+
+.avantflix-blog-detail-img {
+  border-radius: 8px;
+  width: 100%;
+  margin-bottom: 2rem;
+}
+
+.avantflix-blog-excerpt {
+  color: var(--color-text-muted);
+}
+
+.avantflix-blog-content {
+  line-height: 1.8;
+}
+
+.avantflix-anime-cover,
+.avantflix-about-img {
+  border-radius: 8px;
+  width: 100%;
+  object-fit: cover;
+}
+
+.avantflix-about-text {
+  line-height: 1.7;
+}
+
+/* === Panel de Administración === */
+.avantflix-admin-main {
+  min-height: 100vh;
+  background-color: var(--color-bg-dark);
+}
+
+.admin-sidebar {
+  background-color: var(--color-secondary);
+  border-right: 1px solid var(--color-border);
+  min-height: 100vh;
+  flex-shrink: 0;
+}
+
+.avantflix-sidebar-link {
+  color: var(--color-text-muted);
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.avantflix-sidebar-link:hover {
+  color: var(--color-primary);
+}
+
+.avantflix-sidebar-link.active {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.admin-kpi-card {
+  background-color: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 1.5rem;
+}
+
+.admin-kpi-card .kpi-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.admin-kpi-card .kpi-label {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
 }

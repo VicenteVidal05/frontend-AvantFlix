@@ -2,10 +2,9 @@ import ProductCard from "../components/organisms/ProductCard";
 import Text from "../components/atoms/Text";
 
 function Offers({ products = [], onAddToCart }) {
-  // Filtrado de productos que posean un porcentaje de descuento
-  const discountedProducts = products.filter((product) => {
-    const discountValue = Number(product.descuento ?? product.discount ?? 0);
-    return discountValue > 0;
+  const descuentos = products.filter((product) => {
+    const valorDescuento = product.descuento ?? 0;
+    return valorDescuento > 0;
   });
 
   return (
@@ -18,15 +17,15 @@ function Offers({ products = [], onAddToCart }) {
         oficiales.
       </Text>
 
-      {discountedProducts.length === 0 ? (
+      {descuentos.length === 0 ? (
         <Text variant="p" className="text-muted text-center py-5">
           No hay ofertas activas en este momento.
         </Text>
       ) : (
         <div className="row g-4">
-          {discountedProducts.map((product) => (
+          {descuentos.map((product) => (
             <div
-              key={product.idProducto ?? product.id}
+              key={product.idProducto}
               className="col-sm-6 col-lg-4 col-xl-3"
             >
               <ProductCard product={product} onAddToCart={onAddToCart} />

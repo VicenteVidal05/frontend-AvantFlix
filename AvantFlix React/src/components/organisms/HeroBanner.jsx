@@ -11,8 +11,10 @@ function HeroBanner({ anime }) {
     return null;
   }
 
+  const animeId = anime.idAnime ?? anime.id;
+
   function handleWatch() {
-    navigate("/anime/" + anime.id);
+    navigate(`/anime/${animeId}`);
   }
 
   function handleCatalog() {
@@ -30,22 +32,18 @@ function HeroBanner({ anime }) {
             <Text variant="h1" className="display-4 fw-bold mb-3">
               {anime.titulo}
             </Text>
-            <Text
-              variant="p"
-              className="lead mb-2"
-              style={{ color: "var(--color-text-muted)" }}
-            >
-              {anime.sinposis}
+            <Text variant="p" className="lead mb-2 avantflix-banner-synopsis">
+              {anime.sinopsis}
             </Text>
-            <Text
-              variant="p"
-              className="mb-4"
-              style={{ color: "var(--color-accent)" }}
-            >
+            <Text variant="p" className="mb-4 avantflix-text-accent">
               ★ {anime.calificacion} — {anime.episodios} episodios
             </Text>
             <div className="d-flex gap-3 flex-wrap">
-              <Button variant="danger" onClick={handleWatch}>
+              <Button
+                variant="danger"
+                className="avantflix-btn-primary"
+                onClick={handleWatch}
+              >
                 ▶ Ver ahora
               </Button>
               <Button variant="outline-light" onClick={handleCatalog}>
@@ -57,12 +55,7 @@ function HeroBanner({ anime }) {
             <Image
               src={anime.imagenUrl}
               alt={anime.titulo}
-              style={{
-                maxHeight: "420px",
-                borderRadius: "8px",
-                margin: "0 auto",
-                boxShadow: "0 16px 48px rgba(229, 9, 20, 0.3)",
-              }}
+              className="avantflix-banner-img"
             />
           </div>
         </div>

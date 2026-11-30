@@ -1,5 +1,12 @@
-function Button({ children, variant = 'primary', className = '', onClick, type = 'button', disabled = false }) {
-  const btnClass = 'btn btn-' + variant + (className ? ' ' + className : '')
+function Button({
+  children,
+  variant = "primary",
+  className = "",
+  onClick,
+  type = "button",
+  disabled = false,
+}) {
+  const btnClass = "btn btn-" + variant + (className ? " " + className : "");
 
   return (
     <button
@@ -10,8 +17,7 @@ function Button({ children, variant = 'primary', className = '', onClick, type =
     >
       {children}
     </button>
-  )
+  );
 }
 
-export default Button
-
+export default Button;

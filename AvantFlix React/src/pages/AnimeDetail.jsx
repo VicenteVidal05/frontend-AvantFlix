@@ -17,7 +17,11 @@ function AnimeDetail({ animes = [], products = [], onAddToCart }) {
         <Text variant="h3" className="text-muted mb-4">
           {animes.length === 0 ? "Cargando anime..." : "Anime no encontrado"}
         </Text>
-        <Button variant="danger" onClick={() => navigate("/categories")}>
+        <Button
+          variant="danger"
+          className="avantflix-btn-primary"
+          onClick={() => navigate("/categories")}
+        >
           Volver al catálogo
         </Button>
       </div>
@@ -85,11 +89,7 @@ function AnimeDetail({ animes = [], products = [], onAddToCart }) {
 
       <div className="row g-4 mb-5">
         <div className="col-md-4">
-          <Image
-            src={portada}
-            alt={titulo}
-            style={{ borderRadius: "8px", width: "100%" }}
-          />
+          <Image src={portada} alt={titulo} className="avantflix-anime-cover" />
         </div>
         <div className="col-md-8">
           <Badge variant="danger" className="mb-3 avantflix-badge-season">
@@ -98,11 +98,7 @@ function AnimeDetail({ animes = [], products = [], onAddToCart }) {
           <Text variant="h1" className="mb-2">
             {titulo}
           </Text>
-          <Text
-            variant="p"
-            className="mb-3"
-            style={{ color: "var(--color-accent)" }}
-          >
+          <Text variant="p" className="mb-3 avantflix-text-accent">
             ★ {calificacion} — {totalEpisodios} episodios
           </Text>
 
@@ -119,7 +115,9 @@ function AnimeDetail({ animes = [], products = [], onAddToCart }) {
           <Text variant="p" className="text-muted mb-4">
             {sinopsis}
           </Text>
-          <Button variant="danger">▶ Ver episodio 1</Button>
+          <Button variant="danger" className="avantflix-btn-primary">
+            ▶ Ver episodio 1
+          </Button>
         </div>
       </div>
 
@@ -135,12 +133,7 @@ function AnimeDetail({ animes = [], products = [], onAddToCart }) {
           {episodeList.map((num) => (
             <li
               key={num}
-              className="list-group-item d-flex justify-content-between align-items-center"
-              style={{
-                backgroundColor: "var(--color-bg-card)",
-                borderColor: "var(--color-border)",
-                color: "var(--color-text-light)",
-              }}
+              className="list-group-item d-flex justify-content-between align-items-center avantflix-list-item-dark"
             >
               <Text variant="span">
                 Ep. {num} — Episodio {num}
@@ -149,15 +142,7 @@ function AnimeDetail({ animes = [], products = [], onAddToCart }) {
             </li>
           ))}
           {totalEpisodios > 12 && (
-            <li
-              className="list-group-item"
-              style={{
-                backgroundColor: "var(--color-secondary)",
-                borderColor: "var(--color-border)",
-                color: "var(--color-text-muted)",
-                textAlign: "center",
-              }}
-            >
+            <li className="list-group-item avantflix-list-item-muted">
               ... y {totalEpisodios - 12} episodios más disponibles
             </li>
           )}

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Modal } from "react-bootstrap";
 import AdminSidebar from "../components/organisms/AdminSidebar";
-import Text from "../components/atoms/Text";
+import AdminCrudTable from "../components/organisms/AdminCrudTable";
 import Button from "../components/atoms/Button";
 import Badge from "../components/atoms/Badge";
 import Input from "../components/atoms/Input";
@@ -12,118 +12,189 @@ const initialForm = {
   apellidoP: "",
   apellidoM: "",
   correo: "",
-  clave: "",
   direccion: "",
-  idRol: "2",
-  idComuna: "1",
+  idRol: "",
+  idRegion: "",
+  idComuna: "",
 };
 
-function AdminUsers({ users = [] }) {
+function AdminUsers({
+  users = [],
+  initialRoles = [],
+  initialRegions = [],
+  initialCommunes = [],
+}) {
   const [usersList, setUsersList] = useState(users);
+  const [rolesList, setRolesList] = useState(initialRoles);
+  const [regionsList, setRegionsList] = useState(initialRegions);
+  const [communesList, setCommunesList] = useState(initialCommunes);
+  const [loading, setLoading] = useState(users.length === 0);
   const [showModal, setShowModal] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
-
-  useEffect(() => {
-    setUsersList(Array.isArray(users) ? users : []);
-  }, [users]);
+  const [submitting, setSubmitting] = useState(false);
 
   const getUserId = (u) => u.idUsuario ?? u.id;
-  const getFullName = (u) =>
-    [u.nombre, u.apellidoP, u.apellidoM].filter(Boolean).join(" ") ||
-    u.name ||
-    "Sin nombre";
-  const getUserEmail = (u) => u.correo || u.email || "";
-  const getUserRole = (u) => {
-    if (u.nombreRol) return u.nombreRol.toUpperCase();
-    if (u.rol?.nombre) return u.rol.nombre.toUpperCase();
-    if (typeof u.rol === "string") return u.rol.toUpperCase();
-    if (typeof u.role === "string") return u.role.toUpperCase();
-    return Number(u.idRol) === 1 ? "ADMIN" : "USER";
-  };
-  const isUserActive = (u) =>
-    u.activo !== undefined
-      ? u.activo
-      : u.active !== undefined
-        ? u.active
-        : true;
+  const getRoleId = (r) => r.idRol ?? r.id;
+  const getRoleName = (r) => r.rol || r.nombre || "";
+  const getRegionId = (r) => r.idRegion ?? r.id;
+  const getRegionName = (r) => r.region || r.nombre || "";
+  const getCommuneId = (c) => c.idComuna ?? c.id;
+  const getCommuneName = (c) => c.comuna || c.nombre || "";
 
-  async function handleToggleStatus(userObj) {
-    const id = getUserId(userObj);
-    const nextStatus = !isUserActive(userObj);
-
-    try {
-      await api.put(`/usuarios/${id}`, {
-        ...userObj,
-        activo: nextStatus,
-      });
-      setUsersList((prev) =>
-        prev.map((u) =>
-          getUserId(u) === id ? { ...u, activo: nextStatus } : u,
-        ),
-      );
-    } catch (err) {
-      console.error("Error al cambiar estado del usuario:", err);
-      setUsersList((prev) =>
-        prev.map((u) =>
-          getUserId(u) === id ? { ...u, activo: nextStatus } : u,
-        ),
-      );
+  useEffect(() => {
+    if (users.length > 0) {
+      setUsersList(users);
+      setLoading(false);
     }
-  }
+  }, [users]);
 
-  async function handleDeleteUser(id) {
-    if (!window.confirm("¿Seguro que deseas eliminar este usuario?")) return;
+  useEffect(() => {
+    if (initialRoles.length > 0) setRolesList(initialRoles);
+  }, [initialRoles]);
 
-    try {
-      await api.delete(`/usuarios/${id}`);
-      setUsersList((prev) => prev.filter((u) => getUserId(u) !== id));
-    } catch (err) {
-      console.error("Error al eliminar usuario:", err);
-      alert(
-        "No se pudo eliminar el usuario. Verifica si tiene un carrito o pedidos asociados en la base de datos.",
-      );
-    }
+  useEffect(() => {
+    if (initialRegions.length > 0) setRegionsList(initialRegions);
+  }, [initialRegions]);
+
+  useEffect(() => {
+    if (initialCommunes.length > 0) setCommunesList(initialCommunes);
+  }, [initialCommunes]);
+
+  useEffect(() => {
+    if (users.length > 0 && initialRoles.length > 0) return;
+
+    let active = true;
+    const loadData = async () => {
+      try {
+        if (users.length === 0) setLoading(true);
+        const [uRes, rRes, regRes, cRes] = await Promise.allSettled([
+          users.length === 0
+            ? api.get("/usuarios")
+            : Promise.resolve({ data: users }),
+          initialRoles.length === 0
+            ? api.get("/roles")
+            : Promise.resolve({ data: initialRoles }),
+          initialRegions.length === 0
+            ? api.get("/regiones")
+            : Promise.resolve({ data: initialRegions }),
+          initialCommunes.length === 0
+            ? api.get("/comunas")
+            : Promise.resolve({ data: initialCommunes }),
+        ]);
+
+        if (!active) return;
+        if (uRes.status === "fulfilled" && Array.isArray(uRes.value.data))
+          setUsersList(uRes.value.data);
+        if (rRes.status === "fulfilled" && Array.isArray(rRes.value.data))
+          setRolesList(rRes.value.data);
+        if (regRes.status === "fulfilled" && Array.isArray(regRes.value.data))
+          setRegionsList(regRes.value.data);
+        if (cRes.status === "fulfilled" && Array.isArray(cRes.value.data))
+          setCommunesList(cRes.value.data);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function resolveRoleLabel(u) {
+    if (typeof u.rol === "string" && u.rol) return u.rol;
+    if (u.rol?.rol || u.rol?.nombre) return u.rol.rol || u.rol.nombre;
+    if (u.role) return u.role;
+    const found = rolesList.find(
+      (r) => Number(getRoleId(r)) === Number(u.idRol),
+    );
+    return found ? getRoleName(found) : "USER";
   }
 
   function handleChange(e) {
     const { name, value } = e.target;
+    if (name === "idRegion") {
+      setFormData((prev) => ({
+        ...prev,
+        idRegion: value,
+        idComuna: "",
+      }));
+      setErrors((prev) => ({
+        ...prev,
+        idRegion: undefined,
+        idComuna: undefined,
+      }));
+      return;
+    }
     setFormData((prev) => ({ ...prev, [name]: value }));
   }
 
-  function handleOpenModal() {
-    setFormData(initialForm);
+  function handleOpenCreate() {
+    setEditingUser(null);
+    setFormData({
+      ...initialForm,
+      idRol: rolesList.length > 0 ? String(getRoleId(rolesList[0])) : "",
+      idRegion: "",
+      idComuna: "",
+    });
+    setErrors({});
+    setShowModal(true);
+  }
+
+  function handleOpenEdit(u) {
+    setEditingUser(u);
+    const currentCommuneId =
+      u.idComuna ?? u.comuna?.idComuna ?? u.comuna?.id ?? "";
+    const matchedCommune = communesList.find(
+      (c) => Number(getCommuneId(c)) === Number(currentCommuneId),
+    );
+    const resolvedRegionId =
+      u.idRegion ??
+      u.region?.idRegion ??
+      matchedCommune?.idRegion ??
+      matchedCommune?.region?.idRegion ??
+      "";
+
+    setFormData({
+      nombre: u.nombre || u.name || "",
+      apellidoP: u.apellidoP || "",
+      apellidoM: u.apellidoM || "",
+      correo: u.correo || u.email || "",
+      direccion: u.direccion || "",
+      idRol: String(u.idRol ?? u.rol?.idRol ?? ""),
+      idRegion: String(resolvedRegionId),
+      idComuna: resolvedRegionId ? String(currentCommuneId) : "",
+    });
     setErrors({});
     setShowModal(true);
   }
 
   function handleCloseModal() {
     setShowModal(false);
+    setEditingUser(null);
     setFormData(initialForm);
     setErrors({});
   }
 
-  async function handleAddUser(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-
     const newErrors = {};
     if (!formData.nombre.trim()) newErrors.nombre = "El nombre es obligatorio";
-    if (!formData.apellidoP.trim())
+    if (!formData.apellidoP.trim()) {
       newErrors.apellidoP = "El apellido paterno es obligatorio";
-    if (!formData.apellidoM.trim())
+    }
+    if (!formData.apellidoM.trim()) {
       newErrors.apellidoM = "El apellido materno es obligatorio";
+    }
     if (!formData.correo.trim()) newErrors.correo = "El correo es obligatorio";
-    if (!formData.clave.trim() || formData.clave.length < 4) {
-      newErrors.clave = "La clave debe tener al menos 4 caracteres";
-    }
-    if (!formData.direccion.trim())
+    if (!formData.direccion.trim()) {
       newErrors.direccion = "La dirección es obligatoria";
-    if (!formData.idRol || isNaN(Number(formData.idRol))) {
-      newErrors.idRol = "Ingrese un ID de rol válido";
     }
-    if (!formData.idComuna || isNaN(Number(formData.idComuna))) {
-      newErrors.idComuna = "Ingrese un ID de comuna válido";
-    }
+    if (!formData.idRol) newErrors.idRol = "Selecciona un rol";
+    if (!formData.idRegion) newErrors.idRegion = "Selecciona una región";
+    if (!formData.idComuna) newErrors.idComuna = "Selecciona una comuna";
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -135,206 +206,240 @@ function AdminUsers({ users = [] }) {
       apellidoP: formData.apellidoP.trim(),
       apellidoM: formData.apellidoM.trim(),
       correo: formData.correo.trim(),
-      clave: formData.clave,
+      clave: editingUser?.clave || editingUser?.password || "Avantflix123",
       direccion: formData.direccion.trim(),
       idRol: Number(formData.idRol),
       idComuna: Number(formData.idComuna),
     };
 
     try {
-      const response = await api.post("/usuarios", payload);
-      const createdUser = response.data || {
-        ...payload,
-        idUsuario: Date.now(),
-        activo: true,
-      };
-      setUsersList((prev) => [...prev, createdUser]);
+      setSubmitting(true);
+      if (editingUser) {
+        const id = getUserId(editingUser);
+        const res = await api.put(`/usuarios/${id}`, payload);
+        const updated = res.data || { ...editingUser, ...payload };
+        setUsersList((prev) =>
+          prev.map((u) => (getUserId(u) === id ? updated : u)),
+        );
+      } else {
+        const res = await api.post("/usuarios", payload);
+        const created = res.data || { idUsuario: Date.now(), ...payload };
+        setUsersList((prev) => [...prev, created]);
+      }
       handleCloseModal();
     } catch (err) {
-      console.error("Error al guardar el usuario:", err);
+      console.error("Error al guardar usuario:", err.response?.data || err);
       setErrors({
         general:
-          "Error al crear usuario. Verifica que el correo no esté repetido y que idRol / idComuna existan en la BD.",
+          err.response?.data?.message || "No se pudo guardar el usuario.",
       });
+    } finally {
+      setSubmitting(false);
     }
   }
+
+  async function handleDelete(id) {
+    if (!window.confirm("¿Seguro que deseas eliminar este usuario?")) return;
+    try {
+      await api.delete(`/usuarios/${id}`);
+      setUsersList((prev) => prev.filter((u) => getUserId(u) !== id));
+    } catch (err) {
+      console.error("Error al eliminar usuario:", err.response?.data || err);
+      alert("No se pudo eliminar el usuario.");
+    }
+  }
+
+  const columns = [
+    { key: "id", header: "#", render: (u) => getUserId(u) },
+    {
+      key: "nombre",
+      header: "Nombre",
+      className: "fw-semibold",
+      render: (u) =>
+        [u.nombre || u.name, u.apellidoP, u.apellidoM]
+          .filter(Boolean)
+          .join(" "),
+    },
+    { key: "correo", header: "Correo", render: (u) => u.correo || u.email },
+    {
+      key: "rol",
+      header: "Rol",
+      render: (u) => <Badge variant="danger">{resolveRoleLabel(u)}</Badge>,
+    },
+  ];
+
+  const filteredCommunes = formData.idRegion
+    ? communesList.filter(
+        (c) =>
+          Number(c.idRegion ?? c.region?.idRegion ?? c.region?.id) ===
+          Number(formData.idRegion),
+      )
+    : [];
 
   return (
     <div className="d-flex">
       <AdminSidebar />
-      <div
-        className="p-4 flex-grow-1"
-        style={{ minHeight: "100vh", backgroundColor: "var(--color-bg-dark)" }}
-      >
+      <div className="p-4 flex-grow-1 avantflix-admin-main">
         <div className="container-fluid">
-          <div className="d-flex justify-content-between align-items-center mb-4">
-            <Text variant="h2" className="avantflix-section-title mb-0">
-              Gestión de Usuarios
-            </Text>
-            <Button variant="danger" onClick={handleOpenModal}>
-              + Nuevo Usuario
-            </Button>
-          </div>
+          <AdminCrudTable
+            title="Gestión de Usuarios"
+            createButtonLabel="+ Nuevo Usuario"
+            onCreate={handleOpenCreate}
+            columns={columns}
+            data={usersList}
+            getRowId={getUserId}
+            loading={loading}
+            loadingMessage="Cargando usuarios..."
+            emptyMessage="No hay usuarios registrados."
+            onEdit={handleOpenEdit}
+            onDelete={handleDelete}
+          />
 
-          <div className="table-responsive">
-            <table className="table avantflix-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Nombre Completo</th>
-                  <th>Correo</th>
-                  <th>Rol</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {usersList.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" className="text-center text-muted py-4">
-                      No hay usuarios registrados o cargando datos...
-                    </td>
-                  </tr>
-                ) : (
-                  usersList.map((u) => {
-                    const id = getUserId(u);
-                    const role = getUserRole(u);
-                    const active = isUserActive(u);
-
-                    return (
-                      <tr key={id}>
-                        <td>{id}</td>
-                        <td>{getFullName(u)}</td>
-                        <td>{getUserEmail(u)}</td>
-                        <td>
-                          <Badge
-                            variant={role.includes("ADMIN") ? "danger" : "info"}
-                          >
-                            {role}
-                          </Badge>
-                        </td>
-                        <td>
-                          <Badge variant={active ? "success" : "secondary"}>
-                            {active ? "Activo" : "Inactivo"}
-                          </Badge>
-                        </td>
-                        <td>
-                          <div className="d-flex gap-2">
-                            <Button
-                              variant="outline-light"
-                              onClick={() => handleToggleStatus(u)}
-                            >
-                              {active ? "Desactivar" : "Activar"}
-                            </Button>
-                            <Button
-                              variant="danger"
-                              onClick={() => handleDeleteUser(id)}
-                            >
-                              Eliminar
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <Modal show={showModal} onHide={handleCloseModal} centered>
-            <Modal.Header
-              closeButton
-              style={{
-                backgroundColor: "var(--color-bg-card)",
-                borderColor: "var(--color-border)",
-                color: "var(--color-text-light)",
-              }}
-            >
-              <Modal.Title>Crear Usuario</Modal.Title>
+          <Modal show={showModal} onHide={handleCloseModal} centered size="lg">
+            <Modal.Header closeButton className="avantflix-modal-header-dark">
+              <Modal.Title>
+                {editingUser ? "Editar Usuario" : "Nuevo Usuario"}
+              </Modal.Title>
             </Modal.Header>
-            <Modal.Body
-              style={{
-                backgroundColor: "var(--color-bg-card)",
-                color: "var(--color-text-light)",
-              }}
-            >
-              <form onSubmit={handleAddUser} className="avantflix-form-dark">
+            <Modal.Body className="avantflix-modal-body-dark">
+              <form onSubmit={handleSubmit} className="avantflix-form-dark">
                 {errors.general && (
                   <div className="alert alert-danger py-2">
                     {errors.general}
                   </div>
                 )}
-                <Input
-                  name="nombre"
-                  label="Nombre"
-                  placeholder="Ej: Sofía"
-                  value={formData.nombre}
-                  onChange={handleChange}
-                  error={errors.nombre}
-                />
-                <Input
-                  name="apellidoP"
-                  label="Apellido Paterno"
-                  placeholder="Ej: Herrera"
-                  value={formData.apellidoP}
-                  onChange={handleChange}
-                  error={errors.apellidoP}
-                />
-                <Input
-                  name="apellidoM"
-                  label="Apellido Materno"
-                  placeholder="Ej: Muñoz"
-                  value={formData.apellidoM}
-                  onChange={handleChange}
-                  error={errors.apellidoM}
-                />
-                <Input
-                  name="correo"
-                  type="email"
-                  label="Correo electrónico"
-                  placeholder="Ej: sofia@ejemplo.com"
-                  value={formData.correo}
-                  onChange={handleChange}
-                  error={errors.correo}
-                />
-                <Input
-                  name="clave"
-                  type="password"
-                  label="Clave"
-                  placeholder="••••••••"
-                  value={formData.clave}
-                  onChange={handleChange}
-                  error={errors.clave}
-                />
-                <Input
-                  name="direccion"
-                  label="Dirección"
-                  placeholder="Ej: Av. Providencia 1234"
-                  value={formData.direccion}
-                  onChange={handleChange}
-                  error={errors.direccion}
-                />
-                <Input
-                  name="idRol"
-                  type="number"
-                  label="ID Rol (Ej: 1 = Admin, 2 = Usuario)"
-                  placeholder="2"
-                  value={formData.idRol}
-                  onChange={handleChange}
-                  error={errors.idRol}
-                />
-                <Input
-                  name="idComuna"
-                  type="number"
-                  label="ID Comuna"
-                  placeholder="1"
-                  value={formData.idComuna}
-                  onChange={handleChange}
-                  error={errors.idComuna}
-                />
-                <Button type="submit" variant="danger" className="w-100 mt-2">
-                  Guardar Usuario
+
+                <div className="row g-3">
+                  <div className="col-md-4">
+                    <Input
+                      name="nombre"
+                      label="Nombre"
+                      value={formData.nombre}
+                      onChange={handleChange}
+                      error={errors.nombre}
+                    />
+                  </div>
+                  <div className="col-md-4">
+                    <Input
+                      name="apellidoP"
+                      label="Apellido Paterno"
+                      value={formData.apellidoP}
+                      onChange={handleChange}
+                      error={errors.apellidoP}
+                    />
+                  </div>
+                  <div className="col-md-4">
+                    <Input
+                      name="apellidoM"
+                      label="Apellido Materno"
+                      value={formData.apellidoM}
+                      onChange={handleChange}
+                      error={errors.apellidoM}
+                    />
+                  </div>
+                </div>
+
+                <div className="row g-3">
+                  <div className="col-md-6">
+                    <Input
+                      name="correo"
+                      type="email"
+                      label="Correo Electrónico"
+                      value={formData.correo}
+                      onChange={handleChange}
+                      error={errors.correo}
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <Input
+                      name="direccion"
+                      label="Dirección"
+                      placeholder="Ej: Av. Bernardo O'Higgins 123"
+                      value={formData.direccion}
+                      onChange={handleChange}
+                      error={errors.direccion}
+                    />
+                  </div>
+                </div>
+
+                <div className="row g-3 mb-3">
+                  <div className="col-md-4">
+                    <label className="form-label">Rol</label>
+                    <select
+                      name="idRol"
+                      className={`form-select ${errors.idRol ? "is-invalid" : ""}`}
+                      value={formData.idRol}
+                      onChange={handleChange}
+                    >
+                      <option value="">Selecciona rol...</option>
+                      {rolesList.map((r) => (
+                        <option key={getRoleId(r)} value={getRoleId(r)}>
+                          {getRoleName(r)}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.idRol && (
+                      <div className="invalid-feedback">{errors.idRol}</div>
+                    )}
+                  </div>
+
+                  <div className="col-md-4">
+                    <label className="form-label">Región</label>
+                    <select
+                      name="idRegion"
+                      className={`form-select ${errors.idRegion ? "is-invalid" : ""}`}
+                      value={formData.idRegion}
+                      onChange={handleChange}
+                    >
+                      <option value="">Selecciona región...</option>
+                      {regionsList.map((r) => (
+                        <option key={getRegionId(r)} value={getRegionId(r)}>
+                          {getRegionName(r)}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.idRegion && (
+                      <div className="invalid-feedback">{errors.idRegion}</div>
+                    )}
+                  </div>
+
+                  <div className="col-md-4">
+                    <label className="form-label">Comuna</label>
+                    <select
+                      name="idComuna"
+                      className={`form-select ${errors.idComuna ? "is-invalid" : ""}`}
+                      value={formData.idComuna}
+                      onChange={handleChange}
+                      disabled={!formData.idRegion}
+                    >
+                      <option value="">
+                        {formData.idRegion
+                          ? "Selecciona comuna..."
+                          : "Primero selecciona una región..."}
+                      </option>
+                      {filteredCommunes.map((c) => (
+                        <option key={getCommuneId(c)} value={getCommuneId(c)}>
+                          {getCommuneName(c)}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.idComuna && (
+                      <div className="invalid-feedback">{errors.idComuna}</div>
+                    )}
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="danger"
+                  className="w-100 avantflix-btn-primary mt-2"
+                  disabled={submitting}
+                >
+                  {submitting
+                    ? "Guardando..."
+                    : editingUser
+                      ? "Guardar Cambios"
+                      : "Crear Usuario"}
                 </Button>
               </form>
             </Modal.Body>

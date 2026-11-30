@@ -46,9 +46,11 @@ function Login({ onLogin }) {
 
       onLogin({
         id: data.idUsuario,
+        idUsuario: data.idUsuario,
         name: data.nombre || email.split("@")[0],
         apellidoP: data.apellidoP,
         email: data.correo,
+        correo: data.correo,
         role: data.rol,
         idCarrito: data.idCarrito,
         token: data.token,
@@ -71,7 +73,7 @@ function Login({ onLogin }) {
   }
 
   return (
-    <div className="container py-5" style={{ maxWidth: "460px" }}>
+    <div className="container py-5 avantflix-auth-container">
       <div className="payment-success-wrapper p-4">
         <Text variant="h3" className="text-center mb-4">
           Iniciar Sesión
@@ -123,7 +125,7 @@ function Login({ onLogin }) {
         <div className="text-center mt-3">
           <Text variant="span" className="text-muted small">
             ¿No tienes cuenta?{" "}
-            <Link to="/register" style={{ color: "var(--color-primary)" }}>
+            <Link to="/register" className="avantflix-link-primary">
               Regístrate aquí
             </Link>
           </Text>

@@ -1,28 +1,32 @@
-import { useLocation, useNavigate } from 'react-router-dom'
-import Text from '../components/atoms/Text'
-import Button from '../components/atoms/Button'
+import { useLocation, useNavigate } from "react-router-dom";
+import Text from "../components/atoms/Text";
+import Button from "../components/atoms/Button";
 
 function PaymentRejected() {
-  const location = useLocation()
-  const navigate = useNavigate()
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const state = location.state || {}
-  const orderNumber = state.orderNumber || '#PENDIENTE'
+  const state = location.state || {};
+  const orderNumber = state.orderNumber || "#PENDIENTE";
 
   function handleRetry() {
-    navigate('/checkout', { state: location.state })
+    navigate("/checkout", { state: location.state });
   }
 
   function handleGoHome() {
-    navigate('/')
+    navigate("/");
   }
 
   return (
     <div className="container py-5">
-      <div className="payment-rejected-wrapper mx-auto" style={{ maxWidth: '600px' }}>
+      <div className="payment-rejected-wrapper mx-auto avantflix-payment-rejected-container">
         <div className="text-center mb-4">
-          <Text variant="p" style={{ color: 'var(--color-primary)', fontSize: '3rem' }}>✕</Text>
-          <Text variant="h3" className="mb-2">Pago rechazado</Text>
+          <Text variant="p" className="avantflix-payment-check mb-2">
+            ✕
+          </Text>
+          <Text variant="h3" className="mb-2">
+            Pago rechazado
+          </Text>
           <Text variant="p" className="text-muted">
             No pudimos procesar tu pago. Tus datos de entrega están guardados.
           </Text>
@@ -35,7 +39,8 @@ function PaymentRejected() {
         </div>
 
         <Text variant="p" className="text-muted text-center mb-4">
-          Verifica los datos de tu tarjeta e intenta nuevamente. Si el problema persiste, contacta a tu banco.
+          Verifica los datos de tu tarjeta e intenta nuevamente. Si el problema
+          persiste, contacta a tu banco.
         </Text>
 
         <div className="d-flex gap-3 justify-content-center flex-wrap">
@@ -48,8 +53,7 @@ function PaymentRejected() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-export default PaymentRejected
-
+export default PaymentRejected;

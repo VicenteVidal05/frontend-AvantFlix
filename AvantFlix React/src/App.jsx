@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
-import { Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { useState } from "react";
+import { Routes, Route, useLocation } from "react-router-dom";
 import Navbar from "./components/organisms/Navbar";
 import Footer from "./components/organisms/Footer";
+import ProtectedAdminRoute, {
+  ProtectedBloggerRoute,
+} from "./routes/ProtectedAdminRoute";
+import ProtectedUserRoute from "./routes/ProtectedUserRoute";
+import { useCart } from "./hooks/useCart";
+import { useCatalogAdmin } from "./hooks/useCatalogAdmin";
 import Home from "./pages/Home";
 import Categories from "./pages/Categories";
 import AnimeDetail from "./pages/AnimeDetail";
@@ -20,20 +26,13 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminAnime from "./pages/AdminAnime";
 import AdminStore from "./pages/AdminStore";
 import AdminUsers from "./pages/AdminUsers";
-import api from "./services/api";
-
-function ProtectedAdminRoute({ user, children }) {
-  const isAdmin =
-    user &&
-    (user.role || user.rol) &&
-    (user.role || user.rol).toUpperCase().includes("ADMIN");
-
-  if (!isAdmin) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
-}
+import AdminOrders from "./pages/AdminOrders";
+import AdminRoles from "./pages/AdminRoles";
+import AdminRegions from "./pages/AdminRegions";
+import AdminCommunes from "./pages/AdminCommunes";
+import AdminBlogs from "./pages/AdminBlogs";
+import AdminTags from "./pages/AdminTags";
+import AdminCategories from "./pages/AdminCategories";
 
 function App() {
   const [user, setUser] = useState(() => {
@@ -45,211 +44,46 @@ function App() {
     }
   });
 
-  const [users, setUsers] = useState([]);
-  const [cartItems, setCartItems] = useState([]);
-  const [animes, setAnimes] = useState([]);
-  const [products, setProducts] = useState([]);
+  const {
+    users,
+    orders,
+    refreshOrders,
+    animes,
+    products,
+    refreshProducts,
+    categories,
+    setCategories,
+    blogs,
+    setBlogs,
+    tags,
+    setTags,
+    roles,
+    setRoles,
+    regions,
+    setRegions,
+    setUsers,
+    communes,
+    setCommunes,
+    handleAddAnime,
+    handleEditAnime,
+    handleDeleteAnime,
+    handleAddProduct,
+    handleEditProduct,
+    handleDeleteProduct,
+  } = useCatalogAdmin(user);
+
+  const {
+    cartItems,
+    cartCount,
+    addToCart,
+    removeFromCart,
+    updateQuantity,
+    clearCart,
+    resetLocalCart,
+  } = useCart(user, setUser, products);
 
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith("/admin");
-
-  const normalizeCartItems = (data) => {
-    const rawList = Array.isArray(data)
-      ? data
-      : data?.items || data?.detalles || data?.productos || [];
-
-    return rawList.map((item) => {
-      const prod = item.producto || item;
-      const id = prod.idProducto ?? prod.id ?? item.idProducto;
-      return {
-        ...prod,
-        id,
-        idProducto: id,
-        idDetalle: item.idDetalle ?? item.idDetalleCarrito ?? item.id,
-        quantity: item.cantidad ?? item.quantity ?? 1,
-      };
-    });
-  };
-
-  const fetchCarrito = async (idCarrito) => {
-    const endpoint = idCarrito ? `/carrito/${idCarrito}` : "/carrito";
-    const responseCarrito = await api.get(endpoint);
-    return normalizeCartItems(responseCarrito.data);
-  };
-
-  const fetchUsers = async () => {
-    const responseUsers = await api.get("/usuarios");
-    return responseUsers.data;
-  };
-
-  const fetchAnime = async () => {
-    const responseAnime = await api.get("/animes");
-    return responseAnime.data;
-  };
-
-  const fetchProducto = async () => {
-    const responseProductos = await api.get("/productos");
-    return responseProductos.data;
-  };
-
-  useEffect(() => {
-    let active = true;
-
-    const loadPublicData = async () => {
-      const [animesRes, productsRes] = await Promise.allSettled([
-        fetchAnime(),
-        fetchProducto(),
-      ]);
-
-      if (!active) return;
-
-      if (animesRes.status === "fulfilled") {
-        setAnimes(Array.isArray(animesRes.value) ? animesRes.value : []);
-      } else {
-        console.error("Error cargando animes:", animesRes.reason);
-      }
-
-      if (productsRes.status === "fulfilled") {
-        setProducts(Array.isArray(productsRes.value) ? productsRes.value : []);
-      } else {
-        console.error("Error cargando productos:", productsRes.reason);
-      }
-    };
-
-    loadPublicData();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!user || !localStorage.getItem("token")) {
-      setUsers([]);
-      return;
-    }
-
-    let active = true;
-
-    const loadPrivateData = async () => {
-      try {
-        const userRole = user.role || user.rol;
-        if (userRole && userRole.toUpperCase().includes("ADMIN")) {
-          const usersData = await fetchUsers();
-          if (active) {
-            setUsers(Array.isArray(usersData) ? usersData : []);
-          }
-        }
-
-        if (user.idCarrito) {
-          const carritoData = await fetchCarrito(user.idCarrito);
-          if (active) {
-            setCartItems(carritoData);
-          }
-        }
-      } catch (error) {
-        console.warn("Error cargando datos protegidos:", error);
-      }
-    };
-
-    loadPrivateData();
-
-    return () => {
-      active = false;
-    };
-  }, [user]);
-
-  async function addToCart(product) {
-    const productId = product.idProducto ?? product.id;
-
-    setCartItems((prevItems) => {
-      const existing = prevItems.find(
-        (item) => (item.idProducto ?? item.id) === productId,
-      );
-      if (existing) {
-        return prevItems.map((item) =>
-          (item.idProducto ?? item.id) === productId
-            ? { ...item, quantity: item.quantity + 1 }
-            : item,
-        );
-      }
-      return [
-        ...prevItems,
-        { ...product, id: productId, idProducto: productId, quantity: 1 },
-      ];
-    });
-
-    if (user?.idCarrito && localStorage.getItem("token")) {
-      try {
-        await api.post(`/carrito/${user.idCarrito}/agregar`, {
-          idProducto: productId,
-          cantidad: 1,
-        });
-        const updatedCart = await fetchCarrito(user.idCarrito);
-        setCartItems(updatedCart);
-      } catch (err) {
-        console.error("Error al sincronizar carrito con backend:", err);
-      }
-    }
-  }
-
-  async function clearCart(id) {
-    try {
-      const targetId = id || user?.idCarrito;
-      if (targetId && localStorage.getItem("token")) {
-        await api.delete(`/carrito/${targetId}`);
-        const updatedCart = await fetchCarrito(targetId);
-        setCartItems(updatedCart);
-      } else {
-        setCartItems([]);
-      }
-    } catch (err) {
-      console.error("Error al borrar del carrito:", err);
-      setCartItems([]);
-    }
-  }
-
-  async function removeFromCart(id) {
-    const targetItem = cartItems.find(
-      (item) => (item.idProducto ?? item.id) === id,
-    );
-
-    setCartItems((prevItems) =>
-      prevItems.filter((item) => (item.idProducto ?? item.id) !== id),
-    );
-
-    if (user?.idCarrito && localStorage.getItem("token")) {
-      try {
-        const deleteId = targetItem?.idDetalle ?? id;
-        await api.delete(`/carrito/${user.idCarrito}/producto/${deleteId}`);
-      } catch (err) {
-        console.error("Error al eliminar ítem del carrito en backend:", err);
-      }
-    }
-  }
-
-  async function updateQuantity(id, quantity) {
-    if (quantity < 1) {
-      return removeFromCart(id);
-    }
-
-    setCartItems((prevItems) =>
-      prevItems.map((item) =>
-        (item.idProducto ?? item.id) === id ? { ...item, quantity } : item,
-      ),
-    );
-
-    if (user?.idCarrito && localStorage.getItem("token")) {
-      try {
-        await api.put(`/carrito/${user.idCarrito}/actualizar`, {
-          idProducto: id,
-          cantidad: quantity,
-        });
-      } catch (err) {
-        console.error("Error al actualizar cantidad en backend:", err);
-      }
-    }
-  }
 
   function handleLogin(userData) {
     setUser(userData);
@@ -261,103 +95,18 @@ function App() {
 
   function handleLogout() {
     setUser(null);
-    setUsers([]);
-    setCartItems([]);
+    resetLocalCart();
     localStorage.removeItem("user");
     localStorage.removeItem("token");
   }
 
-  async function handleAddAnime(data) {
-    try {
-      const response = await api.post("/animes", data);
-      const savedAnime = response.data || { ...data, idAnime: Date.now() };
-      setAnimes((prev) => [...prev, savedAnime]);
-    } catch (err) {
-      console.error(
-        "Detalle error backend al agregar anime:",
-        err.response?.data || err,
-      );
-      alert(
-        `Error ${err.response?.status}: ${JSON.stringify(err.response?.data)}`,
-      );
-    }
-  }
-
-  async function handleEditAnime(updatedAnime) {
-    try {
-      const id = updatedAnime.idAnime ?? updatedAnime.id;
-      const response = await api.put(`/animes/${id}`, updatedAnime);
-      const saved = response.data || updatedAnime;
-      setAnimes((prev) =>
-        prev.map((a) => ((a.idAnime ?? a.id) === id ? saved : a)),
-      );
-    } catch (err) {
-      console.error("Error al editar anime:", err);
-      alert("No se pudo actualizar el anime.");
-    }
-  }
-
-  async function handleDeleteAnime(idAnime) {
-    try {
-      await api.delete(`/animes/${idAnime}`);
-      setAnimes((prev) => prev.filter((a) => (a.idAnime ?? a.id) !== idAnime));
-    } catch (err) {
-      console.error("Error al borrar anime:", err);
-      alert(
-        "No se pudo eliminar el anime. Verifica si tiene episodios o productos asociados en la base de datos.",
-      );
-    }
-  }
-
-  async function handleAddProduct(data) {
-    try {
-      const response = await api.post("/productos", data);
-      const savedProduct = response.data || { ...data, idProducto: Date.now() };
-      setProducts((prev) => [...prev, savedProduct]);
-    } catch (err) {
-      console.error("Error al agregar producto:", err);
-      alert(
-        "No se pudo agregar el producto. Revisa los campos requeridos en Swagger.",
-      );
-    }
-  }
-
-  async function handleEditProduct(updatedProduct) {
-    try {
-      const id = updatedProduct.idProducto;
-      const response = await api.put(`/productos/${id}`, updatedProduct);
-      const saved = response.data || updatedProduct;
-      setProducts((prev) => prev.map((p) => (p.idProducto === id ? saved : p)));
-    } catch (err) {
-      console.error("Error al editar producto:", err);
-      alert("No se pudo actualizar el producto.");
-    }
-  }
-
-  async function handleDeleteProduct(idProducto) {
-    try {
-      await api.delete(`/productos/${idProducto}`);
-      setProducts((prev) => prev.filter((p) => p.idProducto !== idProducto));
-    } catch (err) {
-      console.error("Error al borrar producto:", err);
-      alert(
-        "El servidor devolvió error 500: este producto probablemente está vinculado a un carrito o pedido en la base de datos.",
-      );
-    }
-  }
-
   return (
-    <div
-      style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}
-    >
-      <Navbar
-        cartCount={cartItems.length}
-        user={user}
-        onLogout={handleLogout}
-      />
+    <div className="avantflix-app-layout">
+      <Navbar cartCount={cartCount} user={user} onLogout={handleLogout} />
 
-      <main style={{ flex: 1 }}>
+      <main className="avantflix-main-content">
         <Routes>
+          {/* Rutas Públicas */}
           <Route
             path="/"
             element={
@@ -383,35 +132,45 @@ function App() {
             path="/offers"
             element={<Offers products={products} onAddToCart={addToCart} />}
           />
-          <Route
-            path="/cart"
-            element={
-              <Cart
-                cartItems={cartItems}
-                onRemove={removeFromCart}
-                onQuantityChange={updateQuantity}
-                onClearCart={clearCart}
-              />
-            }
-          />
-          <Route
-            path="/checkout"
-            element={
-              <Checkout
-                cartItems={cartItems}
-                user={user}
-                onClearCart={clearCart}
-              />
-            }
-          />
           <Route path="/checkout/success" element={<PaymentSuccess />} />
           <Route path="/checkout/rejected" element={<PaymentRejected />} />
-          <Route path="/blog" element={<Blog />} />
+          <Route path="/blog" element={<Blog user={user} />} />
           <Route path="/blog/:id" element={<BlogDetail />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/login" element={<Login onLogin={handleLogin} />} />
           <Route path="/register" element={<Register />} />
+          {/* Rutas Protegidas de Usuario */}
+          <Route
+            path="/cart"
+            element={
+              <ProtectedUserRoute user={user}>
+                <Cart
+                  cartItems={cartItems}
+                  onUpdateQuantity={updateQuantity}
+                  onQuantityChange={updateQuantity}
+                  onRemove={removeFromCart}
+                  onClearCart={clearCart}
+                />
+              </ProtectedUserRoute>
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <ProtectedUserRoute user={user}>
+                <Checkout
+                  cartItems={cartItems}
+                  products={products}
+                  user={user}
+                  onClearCart={clearCart}
+                  onOrderCreated={async () => {
+                    await Promise.all([refreshOrders(), refreshProducts()]);
+                  }}
+                />
+              </ProtectedUserRoute>
+            }
+          />
           <Route
             path="/admin"
             element={
@@ -420,6 +179,7 @@ function App() {
                   animes={animes}
                   products={products}
                   users={users}
+                  orders={orders}
                 />
               </ProtectedAdminRoute>
             }
@@ -443,6 +203,7 @@ function App() {
               <ProtectedAdminRoute user={user}>
                 <AdminStore
                   products={products}
+                  categories={categories}
                   onAdd={handleAddProduct}
                   onEdit={handleEditProduct}
                   onDelete={handleDeleteProduct}
@@ -451,11 +212,93 @@ function App() {
             }
           />
           <Route
+            path="/admin/orders"
+            element={
+              <ProtectedAdminRoute user={user}>
+                <AdminOrders
+                  orders={orders}
+                  users={users}
+                  communes={communes}
+                  regions={regions}
+                />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/categories"
+            element={
+              <ProtectedAdminRoute user={user}>
+                <AdminCategories
+                  initialCategories={categories}
+                  onCategoriesChange={setCategories}
+                />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
             path="/admin/users"
             element={
               <ProtectedAdminRoute user={user}>
-                <AdminUsers users={users} />
+                <AdminUsers
+                  users={users}
+                  onUsersChange={setUsers}
+                  initialRoles={roles}
+                  initialRegions={regions}
+                  initialCommunes={communes}
+                />
               </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/roles"
+            element={
+              <ProtectedAdminRoute user={user}>
+                <AdminRoles initialRoles={roles} onRolesChange={setRoles} />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/regions"
+            element={
+              <ProtectedAdminRoute user={user}>
+                <AdminRegions
+                  initialRegions={regions}
+                  onRegionsChange={setRegions}
+                />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/communes"
+            element={
+              <ProtectedAdminRoute user={user}>
+                <AdminCommunes
+                  initialCommunes={communes}
+                  initialRegions={regions}
+                  onCommunesChange={setCommunes}
+                />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/blogs"
+            element={
+              <ProtectedBloggerRoute user={user}>
+                <AdminBlogs
+                  user={user}
+                  initialBlogs={blogs}
+                  initialTags={tags}
+                  onBlogsChange={setBlogs}
+                />
+              </ProtectedBloggerRoute>
+            }
+          />
+          <Route
+            path="/admin/tags"
+            element={
+              <ProtectedBloggerRoute user={user}>
+                <AdminTags initialTags={tags} onTagsChange={setTags} />
+              </ProtectedBloggerRoute>
             }
           />
         </Routes>

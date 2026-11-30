@@ -1,82 +1,127 @@
 import { useState } from "react";
-import { Table, Modal } from "react-bootstrap";
+import { Modal } from "react-bootstrap";
 import Text from "../atoms/Text";
 import Button from "../atoms/Button";
 import Input from "../atoms/Input";
-import Badge from "../atoms/Badge";
 
 const initialForm = {
   nombre: "",
   precio: "",
+  descuento: 0,
   stock: "",
-  nombreCategoria: "",
   idCategoria: "",
-  idAnime: "",
   imagenUrl: "",
-  descuento: "",
   descripcion: "",
 };
 
-function AdminProductTable({ products = [], onAdd, onEdit, onDelete }) {
+function AdminProductTable({
+  products = [],
+  categories = [],
+  onAdd,
+  onEdit,
+  onDelete,
+}) {
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleOpenAdd() {
+  const getProductId = (p) => p.idProducto ?? p.id;
+  const getCategoryId = (c) => c.idCategoria ?? c.id;
+  const getCategoryName = (c) =>
+    c.categoria || c.nombre || `Categoría #${getCategoryId(c)}`;
+
+  function resolveCategoryLabel(product) {
+    if (product.nombreCategoria) return product.nombreCategoria;
+    if (typeof product.categoria === "string" && product.categoria) {
+      return product.categoria;
+    }
+    if (product.categoria?.categoria || product.categoria?.nombre) {
+      return product.categoria.categoria || product.categoria.nombre;
+    }
+    const id = Number(
+      product.idCategoria ??
+        product.categoria?.idCategoria ??
+        product.categoria?.id,
+    );
+    const found = categories.find((c) => Number(getCategoryId(c)) === id);
+    return found ? getCategoryName(found) : "-";
+  }
+
+  function handleChange(e) {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  }
+
+  function handleOpenCreate() {
     setEditingProduct(null);
-    setFormData(initialForm);
+    setFormData({
+      ...initialForm,
+      idCategoria:
+        categories.length > 0 ? String(getCategoryId(categories[0])) : "",
+    });
     setErrors({});
     setShowModal(true);
   }
 
   function handleOpenEdit(product) {
     setEditingProduct(product);
+
+    const matchedCategory = categories.find(
+      (c) =>
+        getCategoryName(c).toLowerCase() ===
+        resolveCategoryLabel(product).toLowerCase(),
+    );
+    const resolvedCategoryId =
+      product.idCategoria ??
+      product.categoria?.idCategoria ??
+      product.categoria?.id ??
+      (matchedCategory ? getCategoryId(matchedCategory) : "");
+
     setFormData({
-      nombre: product.nombre || "",
-      precio: product.precio !== undefined ? product.precio : "",
-      stock: product.stock !== undefined ? product.stock : "",
-      nombreCategoria: product.nombreCategoria || "",
-      idCategoria: product.idCategoria ?? "",
-      idAnime: product.idAnime ?? "",
+      nombre: product.nombre || product.nombreProducto || "",
+      precio: product.precio ?? product.precioUnitario ?? "",
+      descuento: product.descuento ?? 0,
+      stock: product.stock ?? "",
+      idCategoria: String(resolvedCategoryId),
       imagenUrl: product.imagenUrl || "",
-      descuento:
-        product.descuento !== null && product.descuento !== undefined
-          ? product.descuento
-          : "",
       descripcion: product.descripcion || "",
     });
     setErrors({});
     setShowModal(true);
   }
 
-  function handleClose() {
+  function handleCloseModal() {
     setShowModal(false);
     setEditingProduct(null);
     setFormData(initialForm);
     setErrors({});
   }
 
-  function handleChange(e) {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  }
-
-  function handleFormSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     const newErrors = {};
-    if (!String(formData.nombre).trim()) {
-      newErrors.nombre = "El nombre es obligatorio";
+    if (!formData.nombre.trim()) newErrors.nombre = "El nombre es obligatorio";
+    if (formData.precio === "" || Number(formData.precio) < 0) {
+      newErrors.precio = "Ingresa un precio válido";
     }
-    if (formData.precio === "" || isNaN(Number(formData.precio))) {
-      newErrors.precio = "Ingrese un precio válido";
+    if (
+      formData.descuento === "" ||
+      Number(formData.descuento) < 0 ||
+      Number(formData.descuento) > 100
+    ) {
+      newErrors.descuento = "El descuento debe estar entre 0 y 100";
     }
-    if (formData.stock === "" || isNaN(Number(formData.stock))) {
-      newErrors.stock = "Ingrese el stock";
+    if (formData.stock === "" || Number(formData.stock) < 0) {
+      newErrors.stock = "Ingresa un stock válido";
     }
-    if (!String(formData.nombreCategoria).trim() && !formData.idCategoria) {
-      newErrors.nombreCategoria = "La categoría es obligatoria";
+    if (!formData.idCategoria) {
+      newErrors.idCategoria = "Selecciona una categoría";
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -85,191 +130,221 @@ function AdminProductTable({ products = [], onAdd, onEdit, onDelete }) {
     }
 
     const payload = {
-      nombre: String(formData.nombre).trim(),
+      nombre: formData.nombre.trim(),
       precio: Number(formData.precio),
+      descuento: Number(formData.descuento || 0),
       stock: Number(formData.stock),
-      nombreCategoria: String(formData.nombreCategoria).trim(),
-      ...(formData.idCategoria !== "" && {
-        idCategoria: Number(formData.idCategoria),
-      }),
-      ...(formData.idAnime !== "" && { idAnime: Number(formData.idAnime) }),
-      imagenUrl:
-        String(formData.imagenUrl).trim() ||
-        "https://placehold.co/300x300/1a1a1a/ffffff?text=Producto",
-      descuento: formData.descuento !== "" ? Number(formData.descuento) : 0,
-      descripcion:
-        String(formData.descripcion || "").trim() || "Sin descripción",
+      idCategoria: Number(formData.idCategoria),
+      imagenUrl: formData.imagenUrl.trim(),
+      descripcion: formData.descripcion.trim(),
     };
 
-    if (editingProduct) {
-      onEdit({ ...editingProduct, ...payload });
-    } else {
-      onAdd(payload);
+    try {
+      setSubmitting(true);
+      if (editingProduct) {
+        const id = getProductId(editingProduct);
+        await onEdit?.({
+          ...editingProduct,
+          idProducto: Number(id),
+          ...payload,
+        });
+      } else {
+        await onAdd?.(payload);
+      }
+      handleCloseModal();
+    } finally {
+      setSubmitting(false);
     }
-    handleClose();
   }
 
-  function getStockBadge(stock) {
-    const stockNum = Number(stock);
-    if (stockNum === 0) {
-      return <Badge variant="secondary">Sin stock</Badge>;
-    }
-    if (stockNum <= 5) {
-      return <Badge variant="warning">Crítico ({stockNum})</Badge>;
-    }
-    return <Badge variant="success">OK ({stockNum})</Badge>;
+  async function handleDeleteClick(id) {
+    if (!window.confirm("¿Seguro que deseas eliminar este producto?")) return;
+    await onDelete?.(id);
   }
 
   return (
     <div>
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <Text variant="h4">Tienda de Merchandising</Text>
-        <Button variant="danger" onClick={handleOpenAdd}>
-          + Agregar Producto
+        <Text variant="h2" className="avantflix-section-title mb-0">
+          Gestión de Tienda
+        </Text>
+        <Button
+          variant="danger"
+          className="avantflix-btn-primary"
+          onClick={handleOpenCreate}
+        >
+          + Nuevo Producto
         </Button>
       </div>
 
-      <Table responsive className="avantflix-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Nombre</th>
-            <th>Categoría</th>
-            <th>Precio</th>
-            <th>Stock</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((product) => (
-            <tr key={product.idProducto}>
-              <td>{product.idProducto}</td>
-              <td>{product.nombre}</td>
-              <td>
-                <Badge variant="info">{product.nombreCategoria}</Badge>
-              </td>
-              <td>${Number(product.precio).toLocaleString("es-CL")}</td>
-              <td>{getStockBadge(product.stock)}</td>
-              <td>
-                <div className="d-flex gap-2">
-                  <Button
-                    variant="outline-light"
-                    onClick={() => handleOpenEdit(product)}
-                  >
-                    Editar
-                  </Button>
-                  <Button
-                    variant="danger"
-                    onClick={() => onDelete(product.idProducto)}
-                  >
-                    Eliminar
-                  </Button>
-                </div>
-              </td>
+      <div className="table-responsive">
+        <table className="table avantflix-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th>Precio</th>
+              <th>Descuento</th>
+              <th>Stock</th>
+              <th>Acciones</th>
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {products.length === 0 ? (
+              <tr>
+                <td colSpan="7" className="text-center text-muted py-4">
+                  No hay productos registrados.
+                </td>
+              </tr>
+            ) : (
+              products.map((prod) => {
+                const id = getProductId(prod);
+                const price = Number(prod.precio ?? prod.precioUnitario ?? 0);
+                const discount = Number(prod.descuento ?? 0);
+                return (
+                  <tr key={id}>
+                    <td>{id}</td>
+                    <td className="fw-semibold">
+                      {prod.nombre || prod.nombreProducto}
+                    </td>
+                    <td>{resolveCategoryLabel(prod)}</td>
+                    <td>${price.toLocaleString("es-CL")}</td>
+                    <td>{discount > 0 ? `${discount}%` : "-"}</td>
+                    <td>{prod.stock ?? 0}</td>
+                    <td>
+                      <div className="d-flex gap-2">
+                        <Button
+                          variant="outline-light"
+                          onClick={() => handleOpenEdit(prod)}
+                        >
+                          Editar
+                        </Button>
+                        <Button
+                          variant="danger"
+                          onClick={() => handleDeleteClick(id)}
+                        >
+                          Eliminar
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
 
-      <Modal show={showModal} onHide={handleClose} centered>
-        <Modal.Header
-          closeButton
-          style={{
-            backgroundColor: "var(--color-bg-card)",
-            borderColor: "var(--color-border)",
-            color: "var(--color-text-light)",
-          }}
-        >
+      <Modal show={showModal} onHide={handleCloseModal} centered size="lg">
+        <Modal.Header closeButton className="avantflix-modal-header-dark">
           <Modal.Title>
-            {editingProduct ? "Editar Producto" : "Agregar Producto"}
+            {editingProduct ? "Editar Producto" : "Nuevo Producto"}
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body
-          style={{
-            backgroundColor: "var(--color-bg-card)",
-            color: "var(--color-text-light)",
-          }}
-        >
-          <form onSubmit={handleFormSubmit} className="avantflix-form-dark">
+        <Modal.Body className="avantflix-modal-body-dark">
+          <form onSubmit={handleSubmit} className="avantflix-form-dark">
             <Input
               name="nombre"
-              label="Nombre"
-              placeholder="Ej: Figura Tanjiro"
+              label="Nombre del Producto"
+              placeholder="Ej: Figura Naruto Uzumaki"
               value={formData.nombre}
               onChange={handleChange}
               error={errors.nombre}
             />
-            <Input
-              name="descripcion"
-              label="Descripción"
-              placeholder="Ej: Figura coleccionable 18cm PVC"
-              value={formData.descripcion}
-              onChange={handleChange}
-              error={errors.descripcion}
-            />
-            <Input
-              name="precio"
-              label="Precio (CLP)"
-              type="number"
-              placeholder="Ej: 29990"
-              value={formData.precio}
-              onChange={handleChange}
-              error={errors.precio}
-            />
-            <Input
-              name="stock"
-              label="Stock"
-              type="number"
-              placeholder="Ej: 15"
-              value={formData.stock}
-              onChange={handleChange}
-              error={errors.stock}
-            />
-            <Input
-              name="nombreCategoria"
-              label="Categoría (Nombre)"
-              placeholder="Figuras / Mangas / Accesorios"
-              value={formData.nombreCategoria}
-              onChange={handleChange}
-              error={errors.nombreCategoria}
-            />
-            <Input
-              name="idCategoria"
-              label="ID Categoría (si el backend requiere ID numérico)"
-              type="number"
-              placeholder="Ej: 1"
-              value={formData.idCategoria}
-              onChange={handleChange}
-              error={errors.idCategoria}
-            />
-            <Input
-              name="idAnime"
-              label="ID Anime asociado (opcional)"
-              type="number"
-              placeholder="Ej: 1"
-              value={formData.idAnime}
-              onChange={handleChange}
-              error={errors.idAnime}
-            />
+
+            <div className="mb-3">
+              <label className="form-label">Categoría</label>
+              <select
+                name="idCategoria"
+                className={`form-select ${errors.idCategoria ? "is-invalid" : ""}`}
+                value={formData.idCategoria}
+                onChange={handleChange}
+              >
+                <option value="">Selecciona una categoría...</option>
+                {categories.map((c) => {
+                  const catId = getCategoryId(c);
+                  return (
+                    <option key={catId} value={catId}>
+                      {getCategoryName(c)}
+                    </option>
+                  );
+                })}
+              </select>
+              {errors.idCategoria && (
+                <div className="invalid-feedback">{errors.idCategoria}</div>
+              )}
+            </div>
+
+            <div className="row g-3">
+              <div className="col-md-4">
+                <Input
+                  name="precio"
+                  type="number"
+                  label="Precio (CLP)"
+                  placeholder="25990"
+                  value={formData.precio}
+                  onChange={handleChange}
+                  error={errors.precio}
+                />
+              </div>
+              <div className="col-md-4">
+                <Input
+                  name="descuento"
+                  type="number"
+                  label="Descuento (%)"
+                  placeholder="0"
+                  min="0"
+                  max="100"
+                  value={formData.descuento}
+                  onChange={handleChange}
+                  error={errors.descuento}
+                />
+              </div>
+              <div className="col-md-4">
+                <Input
+                  name="stock"
+                  type="number"
+                  label="Stock disponible"
+                  placeholder="10"
+                  value={formData.stock}
+                  onChange={handleChange}
+                  error={errors.stock}
+                />
+              </div>
+            </div>
+
             <Input
               name="imagenUrl"
-              label="URL de imagen"
+              label="URL de Imagen"
               placeholder="https://..."
               value={formData.imagenUrl}
               onChange={handleChange}
-              error={errors.imagenUrl}
             />
-            <Input
-              name="descuento"
-              label="Descuento % (opcional)"
-              type="number"
-              placeholder="Ej: 10"
-              value={formData.descuento}
-              onChange={handleChange}
-              error={errors.descuento}
-            />
-            <Button type="submit" variant="danger" className="w-100 mt-2">
-              {editingProduct ? "Guardar cambios" : "Agregar"}
+
+            <div className="mb-3">
+              <label className="form-label">Descripción</label>
+              <textarea
+                name="descripcion"
+                rows="3"
+                className="form-control"
+                placeholder="Detalles del producto..."
+                value={formData.descripcion}
+                onChange={handleChange}
+              />
+            </div>
+
+            <Button
+              type="submit"
+              variant="danger"
+              className="w-100 avantflix-btn-primary mt-2"
+              disabled={submitting}
+            >
+              {submitting
+                ? "Guardando..."
+                : editingProduct
+                  ? "Guardar Cambios"
+                  : "Guardar Producto"}
             </Button>
           </form>
         </Modal.Body>
